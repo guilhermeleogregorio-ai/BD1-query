@@ -122,43 +122,98 @@ LEFT JOIN estudio e
 
 -- 20. Liste o id e nome dos personagens e o id e nome do estúdio a que pertencem e o id e descrição de
 -- seus tipos.
-
+SELECT p.id,p.nome AS nome_personagem , e.id AS id_estudio,e.nome AS nome_estudio, t.id AS id_tipo , t.descricao 
+	FROM personagem p INNER JOIN  estudio e ON p.id_estudio = e.id 
+		INNER JOIN  tipo t ON p.id_tipo = t.id;
 
 -- 21. Liste o nome do personagem e o nome de seu inimigo.
+SELECT p.nome AS nome_personagem , ph.inimigo AS nome_inimigo FROM personagem p INNER JOIN personagem_heroi ph ON p.id = ph.id ;
 -- 22. Liste o nome dos personagens, o nome do estúdio a que pertence, a descrição de seus tipos e o nome
 -- do seu inimigo (se houver). Todos os personagens devem aparecer na listagem final,
 -- independentemente de estarem vinculados a um tipo, estúdio ou serem heróis e possuírem inimigo.
+SELECT p.nome AS nome_personagem , e.nome AS nome_estudio , t.descricao AS descricao_tipo , ph.inimigo 	
+	FROM personagem p LEFT JOIN estudio e ON p.id_estudio = e.id 
+		LEFT JOIN tipo t ON P.id_tipo = t.id  LEFT JOIN personagem_heroi ph ON P.id = ph.id ;
+		
 -- 23. Liste o nome e o id do estúdio dos personagens que pertençam aos estúdios Disney ou Marvel. A
 -- consulta deve utilizar os nomes dos estúdios e não seus IDs. Utilize subconsulta para resolver o
 -- exercício.
+SELECT nome AS nome_personagem , id_estudio FROM personagem 
+	WHERE id_estudio IN( SELECT id FROM estudio WHERE nome IN ('Disney', 'Marvel'));
+
 -- 24. Liste o nome e idade, bem como o id e a descrição do tipo a que pertencem, dos personagens que
 -- estão acima da idade média de todos os personagens. Ordene os resultados por idade
 -- decrescentemente.
+SELECT p.nome , p.idade , t.id AS id_tipo , t.descricao FROM personagem p
+	INNER JOIN tipo t ON p.id_tipo = t.id 
+		WHERE p.idade > (SELECT AVG(idade)FROM personagem)
+		ORDER BY p.idade DESC;
+
 -- 25. Liste o id, nome, id do tipo, idade e valor de mercado dos personagens que pertençam a algum
 -- estúdio e que são do tipo Terror ou Comédia.
+SELECT p.id , p.nome , p.id_tipo , p.idade , p.valor_mercado FROM personagem p 
+	INNER JOIN tipo t ON p.id_tipo = t.id
+		WHERE p.id_estudio IS NOT NULL AND t.descricao IN ('Terror', 'Comédia');
+		
 -- 26. Liste o nome e valor de mercado dos personagens cujos valores de mercado sejam maiores do que
 -- os valores de mercado dos personagens Pato Donald e do Homem de Ferro.
+SELECT nome , valor_mercado FROM personagem WHERE valor_mercado > ALL 
+	(SELECT valor_mercado FROM personagem WHERE nome IN ('Pato Donald', 'Homem de Ferro'));
+	
 -- 27. Liste o nome e o sexo dos personagens, bem como o nome do estúdio a que pertencem para os
 -- personagens do sexo masculino e que pertençam aos estúdios Disney ou DC Comics. Ordene os
 -- resultados por nome do estúdio.
+SELECT p.nome, p.sexo , e.nome AS nome_estudio FROM personagem p INNER JOIN estudio e 
+	ON p.id_estudio = e.id WHERE p.sexo = 'M' AND e.nome IN ('Disney','DC Comics')
+	ORDER BY e.nome;
 -- 28. Liste o nome do personagem e o id do estúdio dos personagens que pertençam necessariamente a
 -- algum estúdio. Utilize o operador EXISTS para resolver o exercício.
+SELECT p.nome , p.id_estudio FROM personagem p WHERE EXISTS (SELECT 1 FROM estudio e WHERE e.id = p.id_estudio);
+
 -- 29. Liste o nome do personagem e o id do tipo dos personagens que não pertençam a nenhum tipo.
 -- Utilize o operador NOT EXISTS para resolver o exercício.
+SELECT p.nome , p.id_estudio FROM personagem p WHERE NOT EXISTS (SELECT 1 FROM tipo t WHERE t.id = p.id_tipo );
+
 -- 30. Liste o id, nome e data de criação dos personagens que não possuem inimigos. Utilize o operador
 -- NOT EXISTS para resolver o exercício.
+SELECT p.id, p.nome, p.data_criacao FROM personagem p WHERE NOT EXISTS 
+	(SELECT 1 FROM personagem_heroi ph WHERE p.id = ph.id); 
 -- 31. Crie uma view chamada V_HEROI_INFO que liste o nome e idade dos personagens, o nome do
 -- estúdio a que pertencem, a descrição do tipo e o nome do inimigo dos personagens que também são
 -- heróis. Ordene as tuplas da view por nome do estúdio e, na sequência, por nome do personagem.
 -- Chame as colunas na view de nome_personagem, idade, nome_estudio, tipo e inimigo.
+CREATE VIEW V_HEROI_INFO AS SELECT p.nome AS nome_personagem , p.idade ,
+	e.nome AS nome_estudio, t.descricao AS tipo, ph.inimigo FROM personagem p 	
+		INNER JOIN personagem_heroi ph ON p.id = ph.id LEFT JOIN estudio e ON p.id_estudio = e.id
+		LEFT JOIN tipo t ON p.id_tipo = t.id
+		ORDER BY e.nome, p. nome;
+		
 -- 32. Crie uma view chamada V_ESTUDIO_QTDE que liste o nome do estúdio e a quantidade de
 -- personagens que possui. Chame as colunas de nome_estudio e qtde_personagens, respectivamente.
 -- Deixe na listagem somente os estúdios que tenham dois ou mais personagens.
+
+CREATE VIEW V_ESTUDIO_QTDE AS SELECT e.nome AS nome_estudio, COUNT(p.id) AS qtde_personagens
+	FROM estudio e INNER JOIN personagem p ON e.id = p.id_estudio
+	GROUP BY e.id, e.nome
+	HAVING COUNT(p.id) >=2;
 -- 33. Crie uma view que liste o nome, data de criação, valor de mercado e id do estúdio dos personagens
 -- que são do tipo 2 e pertencem aos estúdios de nome 'Fox' ou 'Dark Horse Comics', e dos personagens
 -- que são do tipo 3 e pertencem aos estúdios de nome 'DC Comics' ou 'Marvel'. Utilize operadores de
 -- conjunto para ajudar na criação da view.
+CREATE VIEW V_PERSONAGENS_SELECIONADOS AS SELECT p.nome, p.data_criacao, p.valor_mercado, p.id_estudio
+	FROM personagem p
+	INNER JOIN estudio e ON p.id_estudio = e.id 
+	WHERE p.id_tipo = 2 AND e.nome IN ('Fox', 'Dark Horse Comics')
+	UNION
+	SELECT p.nome, p.data_criacao, p.valor_mercado, p.id_estudio
+FROM personagem p
+INNER JOIN estudio e ON p.id_estudio = e.id
+WHERE p.id_tipo = 3 AND e.nome IN ('DC Comics', 'Marvel');
 -- 34. Crie uma listagem com 3 colunas para todos os personagens(incluindo os personagens heróis), sendo
 -- a primeira coluna o id do personagem, a segunda o nome do personagem (quando houver) e a
 -- terceira o nome do inimigo (quando houver). Ordene os resultados por id. Utilize operadores de
--- conjunto para auxiliar na criação da listagem.
+-- conjunto para auxiliar
+select p.id,p.nome,ph.inimigo FROM personagem p left join personagem_heroi ph ON p.id = ph.id
+UNION 
+select ph.id,p.nome,ph.inimigo FROM personagem_heroi ph left join personagem p ON ph.id = p.id
+order by id;
